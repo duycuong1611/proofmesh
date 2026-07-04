@@ -1,0 +1,36 @@
+services:
+  api:
+    build:
+      context: ./backend
+    environment:
+      DATABASE_URL: sqlite:////data/proofmesh.db
+      PROOFMESH_WORKSPACE: /workspace/examples
+      ALLOW_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      MAX_FILES: "500"
+      MAX_FILE_BYTES: "1048576"
+      ENABLE_GIT_CLONE: "false"
+    volumes:
+      - proofmesh-data:/data
+      - ./examples:/workspace/examples:ro
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8000/api/v1
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "5173:80"
+
+volumes:
+  proofmesh-data:
